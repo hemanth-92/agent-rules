@@ -4,10 +4,9 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 task_test_root="$(mktemp -d "${TMPDIR:-/tmp}/agent-rules-install-test.XXXXXX")"
 test_codex_home="$task_test_root/codex home"
+test_gemini_home="$task_test_root/gemini home"
 test_agents_home="$task_test_root/agents home"
 test_claude_home="$task_test_root/claude home"
-test_grok_home="$task_test_root/grok home"
-test_cursor_home="$task_test_root/cursor home"
 test_user_home="$task_test_root/user home"
 test_coding_repo="$test_user_home/coding/nested/project"
 test_github_repo="$test_user_home/github/nested/project"
@@ -40,11 +39,10 @@ printf 'original global instructions\n' >"$test_codex_home/AGENTS.md"
 
 HOME="$test_user_home" \
   CODEX_HOME="$test_codex_home" \
+  GEMINI_HOME="$test_gemini_home" \
   AGENTS_HOME="$test_agents_home" \
   CLAUDE_HOME="$test_claude_home" \
-  GROK_HOME="$test_grok_home" \
-  CURSOR_HOME="$test_cursor_home" \
-  "$repo_root/scripts/install.sh" --claude --grok --cursor >/dev/null
+  "$repo_root/scripts/install.sh" --antigravity --claude >/dev/null
 
 assert_link "$test_codex_home/AGENTS.md" "$repo_root/codex-home/AGENTS.md"
 [[ -f "$test_codex_home/config.toml" && ! -L "$test_codex_home/config.toml" ]] ||
@@ -61,14 +59,20 @@ assert_link "$test_codex_home/rules" "$repo_root/codex-home/rules"
 assert_link "$test_codex_home/ollama.config.toml" "$repo_root/codex-home/ollama.config.toml"
 assert_link "$test_codex_home/llamacpp.config.toml" "$repo_root/codex-home/llamacpp.config.toml"
 assert_link "$test_claude_home/CLAUDE.md" "$repo_root/claude-home/CLAUDE.md"
+[[ -f "$test_gemini_home/antigravity-cli/settings.json" && ! -L "$test_gemini_home/antigravity-cli/settings.json" ]] ||
+  fail "expected copied Antigravity settings file"
+cmp -s "$repo_root/antigravity-home/settings.json" "$test_gemini_home/antigravity-cli/settings.json" ||
+  fail "copied Antigravity settings.json differs from source"
+[[ -f "$test_gemini_home/config/config.json" && ! -L "$test_gemini_home/config/config.json" ]] ||
+  fail "expected copied Antigravity config file"
+cmp -s "$repo_root/antigravity-home/config.json" "$test_gemini_home/config/config.json" ||
+  fail "copied Antigravity config.json differs from source"
 
 for skill_dir in "$repo_root"/.agents/skills/*; do
   [[ -d "$skill_dir" ]] || continue
   name="$(basename "$skill_dir")"
   assert_link "$test_agents_home/skills/$name" "$skill_dir"
   assert_link "$test_claude_home/skills/$name" "$skill_dir"
-  assert_link "$test_grok_home/skills/$name" "$skill_dir"
-  assert_link "$test_cursor_home/skills/$name" "$skill_dir"
 done
 
 shopt -s nullglob
@@ -80,13 +84,21 @@ shopt -u nullglob
   fail "AGENTS.md backup content changed"
 
 # Idempotent reinstall should not create another backup of already-managed links.
+# Existing Antigravity files must also be preserved on reinstall.
+printf '{"custom":true}\n' >"$test_gemini_home/antigravity-cli/settings.json"
+printf '{"custom":true}\n' >"$test_gemini_home/config/config.json"
+
 HOME="$test_user_home" \
   CODEX_HOME="$test_codex_home" \
+  GEMINI_HOME="$test_gemini_home" \
   AGENTS_HOME="$test_agents_home" \
   CLAUDE_HOME="$test_claude_home" \
-  GROK_HOME="$test_grok_home" \
-  CURSOR_HOME="$test_cursor_home" \
-  "$repo_root/scripts/install.sh" --claude --grok --cursor >/dev/null
+  "$repo_root/scripts/install.sh" --antigravity --claude >/dev/null
+
+[[ "$(cat "$test_gemini_home/antigravity-cli/settings.json")" == '{"custom":true}' ]] ||
+  fail "reinstall overwrote existing Antigravity settings.json"
+[[ "$(cat "$test_gemini_home/config/config.json")" == '{"custom":true}' ]] ||
+  fail "reinstall overwrote existing Antigravity config.json"
 
 shopt -s nullglob
 instruction_backups=("$test_codex_home"/backups/agent-rules-*/AGENTS.md)
@@ -171,7 +183,6 @@ HOME="$test_user_home" \
   CODEX_HOME="$test_codex_home" \
   AGENTS_HOME="$test_agents_home" \
   CLAUDE_HOME="$test_claude_home" \
-  GROK_HOME="$test_grok_home" \
   "$repo_root/scripts/install.sh" >/dev/null 2>"$cycle_error_log"
 grep -q '^error: too many symbolic-link hops:' "$cycle_error_log" ||
   fail "cyclic link did not report a bounded-resolution error"

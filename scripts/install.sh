@@ -3,9 +3,8 @@ set -euo pipefail
 
 dry_run=false
 install_plugins=false
+install_antigravity=false
 install_claude=false
-install_grok=false
-install_cursor=false
 list_categories=false
 list_skills=false
 prune_skills=false
@@ -20,9 +19,8 @@ usage() {
 usage: install.sh [options]
 
 Targets:
+  --antigravity         also install antigravity-home defaults into ~/.gemini
   --claude              also install skills and CLAUDE.md into ~/.claude
-  --grok                also install skills into ~/.grok
-  --cursor              also install skills into ~/.cursor
   --plugins             install recommended Codex plugins
 
 Skill selection (default: all skills):
@@ -53,14 +51,11 @@ while [[ $# -gt 0 ]]; do
     --plugins)
       install_plugins=true
       ;;
+    --antigravity)
+      install_antigravity=true
+      ;;
     --claude)
       install_claude=true
-      ;;
-    --grok)
-      install_grok=true
-      ;;
-    --cursor)
-      install_cursor=true
       ;;
     --category)
       require_value "$1" "${2:-}"
@@ -103,10 +98,9 @@ while [[ $# -gt 0 ]]; do
 done
 
 codex_home="${CODEX_HOME:-$HOME/.codex}"
+gemini_home="${GEMINI_HOME:-$HOME/.gemini}"
 agents_home="${AGENTS_HOME:-$HOME/.agents}"
 claude_home="${CLAUDE_HOME:-$HOME/.claude}"
-grok_home="${GROK_HOME:-$HOME/.grok}"
-cursor_home="${CURSOR_HOME:-$HOME/.cursor}"
 timestamp="$(date +%Y%m%d-%H%M%S)"
 backup_root="$codex_home/backups/agent-rules-$timestamp-$$"
 plugin_manifest="$repo_root/codex-plugins.txt"
@@ -331,12 +325,6 @@ backup_path_for() {
   elif [[ "$target" == "$claude_home/"* ]]; then
     relative="${target#"$claude_home"/}"
     backup="$backup_root/claude/$relative"
-  elif [[ "$target" == "$grok_home/"* ]]; then
-    relative="${target#"$grok_home"/}"
-    backup="$backup_root/grok/$relative"
-  elif [[ "$target" == "$cursor_home/"* ]]; then
-    relative="${target#"$cursor_home"/}"
-    backup="$backup_root/cursor/$relative"
   else
     relative="$(basename "$target")"
     backup="$backup_root/other/$relative"
@@ -470,6 +458,25 @@ install_managed_config() {
   report "installed: $target"
 }
 
+install_default_file() {
+  local source="$1"
+  local target="$2"
+
+  if [[ ! -f "$source" ]]; then
+    printf 'error: managed source does not exist: %s\n' "$source" >&2
+    exit 1
+  fi
+
+  if [[ -e "$target" || -L "$target" ]]; then
+    printf 'preserved existing: %s\n' "$target"
+    return
+  fi
+
+  ensure_parent "$target"
+  run cp "$source" "$target"
+  report "installed: $target"
+}
+
 install_recommended_plugins() {
   local plugin
 
@@ -543,19 +550,18 @@ done
 
 install_skills_into "$agents_home/skills"
 
+if "$install_antigravity"; then
+  install_default_file "$repo_root/antigravity-home/settings.json" \
+    "$gemini_home/antigravity-cli/settings.json"
+  install_default_file "$repo_root/antigravity-home/config.json" \
+    "$gemini_home/config/config.json"
+fi
+
 if "$install_claude"; then
   if [[ -f "$repo_root/claude-home/CLAUDE.md" ]]; then
     link_managed_path "$repo_root/claude-home/CLAUDE.md" "$claude_home/CLAUDE.md"
   fi
   install_skills_into "$claude_home/skills"
-fi
-
-if "$install_grok"; then
-  install_skills_into "$grok_home/skills"
-fi
-
-if "$install_cursor"; then
-  install_skills_into "$cursor_home/skills"
 fi
 
 if "$install_plugins"; then
@@ -566,13 +572,10 @@ if "$dry_run"; then
   printf 'dry run complete\n'
 else
   printf 'installation complete. Restart coding agents to reload configuration.\n'
+  if ! "$install_antigravity"; then
+    printf 'tip: rerun with --antigravity to install Antigravity defaults\n'
+  fi
   if ! "$install_claude"; then
     printf 'tip: rerun with --claude to install Claude skills\n'
-  fi
-  if ! "$install_grok"; then
-    printf 'tip: rerun with --grok to install Grok skills\n'
-  fi
-  if ! "$install_cursor"; then
-    printf 'tip: rerun with --cursor to install Cursor skills\n'
   fi
 fi

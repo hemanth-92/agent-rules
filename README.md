@@ -3,7 +3,7 @@
 Portable AI coding-agent configuration, rules, and reusable skills.
 
 Inspired by [titus-ai](https://github.com/ChrisTitusTech/titus-ai). Works with
-**Antigravity**, **Cursor**, **Codex**, **Claude Code**, and **Grok**, and gives you a consistent
+**Antigravity**, **Codex**, and **Claude Code**, and gives you a consistent
 `AGENTS.md` / `SPEC.md` / `ROADMAP.md` / `TASKS.md` workflow you can pull into
 every project.
 
@@ -18,8 +18,8 @@ cd ~/coding/agent-rules
 ./scripts/install.sh --dry-run
 ./scripts/install.sh
 
-# Optional: also install into Claude, Grok, and Cursor skill directories
-./scripts/install.sh --claude --grok --cursor
+# Optional: also install Antigravity defaults and Claude Code config/skills
+./scripts/install.sh --antigravity --claude
 
 # Or install only the skills for one job, e.g. data engineering
 ./scripts/install.sh --claude --category data-engineering
@@ -29,18 +29,20 @@ cd ~/coding/agent-rules
 ```
 
 Restart your coding agent after installation. Existing managed files are backed
-up under `~/.codex/backups/` (and under Claude/Grok backup dirs when those
-targets are used). Credentials, sessions, history, and caches are left alone.
+up under `~/.codex/backups/` (including Claude backup subdirs when `--claude`
+is used). Existing Antigravity config files are preserved untouched.
+Credentials, sessions, history, and caches are left alone.
 
 ## What gets installed
 
 | Source | Destination | Purpose |
 | --- | --- | --- |
 | `codex-home/` | `~/.codex/` | Codex global instructions, config, rules, local-model profiles |
+| `antigravity-home/settings.json` | `~/.gemini/antigravity-cli/settings.json` | Antigravity CLI defaults (`--antigravity`, copied if absent) |
+| `antigravity-home/config.json` | `~/.gemini/config/config.json` | Antigravity App preset (`--antigravity`, copied if absent) |
 | `claude-home/CLAUDE.md` | `~/.claude/CLAUDE.md` | Claude Code global instructions (`--claude`) |
 | `.agents/skills/` | `~/.agents/skills/` | Reusable skills (Codex / multi-agent) |
 | `.agents/skills/` | `~/.claude/skills/` | Same skills for Claude Code (`--claude`) |
-| `.agents/skills/` | `~/.grok/skills/` | Same skills for Grok (`--grok`) |
 
 ### Skill categories
 
@@ -50,10 +52,10 @@ skills, or (by default) everything.
 
 | Category | Skills |
 | --- | --- |
-| `data-engineering` | `data-pipeline-bdd`, `incremental-data-load` |
+| `data-engineering` | `data-pipeline-bdd`, `incremental-data-load`, `readonly-database-access` |
 | `ai-engineering` | `python-ai` |
 | `systems` | `bash-scripting`, `linux-sysadmin`, `rust-cli` |
-| `workflow` | `ai-project-manager`, `project-bootstrap`, `pr-readiness` |
+| `workflow` | `ai-project-manager`, `project-bootstrap`, `pr-readiness`, `session-handoff` |
 
 ```bash
 ./scripts/install.sh --list-categories     # categories and their skills
@@ -133,8 +135,10 @@ $python-ai add an Ollama-backed provider
 $bash-scripting harden this installer
 $data-pipeline-bdd generate a Spark ETL pipeline from Gherkin specs
 $incremental-data-load design the extraction and backfill for this pipeline
+$readonly-database-access inspect this Postgres schema read-only
 $linux-sysadmin diagnose this service failure
 $project-bootstrap scaffold planning docs for this repo
+$session-handoff write a handoff to SESSIONS.md for the next session
 ```
 
 ### Per-project bootstrap
@@ -202,9 +206,9 @@ codex --profile llamacpp
 | `SPEC.md` / `ROADMAP.md` / `TASKS.md` | This kit's own planning docs |
 | `.agents/skills/` | Reusable skills |
 | `codex-home/` | Portable Codex configuration and rules |
+| `antigravity-home/` | Portable Antigravity defaults and plugin list |
 | `claude-home/` | Portable Claude Code global instructions |
-| `grok-home/` | Portable Grok notes and project instruction hints |
-| `templates/project-docs/` | Files copied by `bootstrap-project.sh` |
+| `.agents/skills/ai-project-manager/assets/project-docs/` | Files copied by `bootstrap-project.sh` |
 | `docs/` | Reference docs (loaded only when requested) |
 | `scripts/` | Install, bootstrap, and validation |
 | `codex-plugins.txt` | Opt-in Codex plugin selectors |

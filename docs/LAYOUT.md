@@ -14,11 +14,14 @@
 
 | Flag / Agent | Source | Target |
 | --- | --- | --- |
+| `--antigravity` | `antigravity-home/settings.json` | `~/.gemini/antigravity-cli/settings.json` (copied if absent) |
+| `--antigravity` | `antigravity-home/config.json` | `~/.gemini/config/config.json` (copied if absent) |
 | `--claude` | `claude-home/CLAUDE.md` | `~/.claude/CLAUDE.md` |
 | `--claude` | `.agents/skills/*` | `~/.claude/skills/*` |
-| `--grok` | `.agents/skills/*` | `~/.grok/skills/*` |
-| `--cursor` | `.agents/skills/*` | `~/.cursor/skills/*` |
 | Antigravity | `.agents/skills/*` | `~/.agents/skills/*` (or `~/.gemini/config/skills/*`) |
+
+`antigravity-home/plugins.txt` lists default Antigravity plugins for reference
+and is not auto-cloned by `scripts/install.sh`.
 
 ## Skill selection
 
@@ -43,7 +46,8 @@ Common dependency and build directories are pruned during discovery:
 
 ## Project bootstrap
 
-`scripts/bootstrap-project.sh` copies files from `templates/project-docs/` into
+`scripts/bootstrap-project.sh` copies files from
+`.agents/skills/ai-project-manager/assets/project-docs/` into
 a target directory. Existing files are preserved unless `--force` is set, and
 `--only NAMES` limits the copy to selected docs. Templates ship with a
 `> Status: TEMPLATE` marker; the script reports every copied doc that still

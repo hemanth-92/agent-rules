@@ -18,8 +18,8 @@ category: workflow
    /path/to/agent-rules/scripts/bootstrap-project.sh --only SPEC,TASKS .
    ```
 
-3. If the script is unavailable, create or adapt files from the skill assets or
-   the repository's `templates/project-docs/` copies.
+3. If the script is unavailable, create or adapt files from
+   `.agents/skills/ai-project-manager/assets/project-docs/`.
 4. Fill in real project purpose, commands, and validation. Delete each doc's
    `> Status: TEMPLATE` line as it is adapted, and remove irrelevant sections
    instead of leaving placeholders. A doc that still carries the marker is
@@ -33,7 +33,7 @@ category: workflow
 ```bash
 git rev-parse --show-toplevel
 rg --files -g 'CLAUDE.md' -g 'AGENTS.md' -g 'SPEC.md' -g 'ROADMAP.md' -g 'TASKS.md'
-ls templates/project-docs 2>/dev/null || true
+ls .agents/skills/ai-project-manager/assets/project-docs 2>/dev/null || true
 ```
 
 ## Safety Rules

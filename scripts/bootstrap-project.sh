@@ -2,14 +2,14 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-template_dir="$repo_root/templates/project-docs"
+template_dir="$repo_root/.agents/skills/ai-project-manager/assets/project-docs"
 
 if [[ ! -d "$template_dir" ]]; then
   printf 'error: template directory missing: %s\n' "$template_dir" >&2
   exit 1
 fi
 
-# Marker every unadapted template carries; see templates/project-docs.
+# Marker every unadapted template carries; see .agents/skills/ai-project-manager/assets/project-docs.
 template_marker='^> Status: TEMPLATE'
 
 force=false

@@ -41,7 +41,7 @@ Read every applicable `AGENTS.md` and each planning document relevant to the
 task. Do not assume that planning files live under `docs/`.
 
 If the user asks to create missing planning files, adapt the templates under
-`templates/project-docs/` to the repository. Remove irrelevant sections instead of
+`assets/project-docs/` to the repository. Remove irrelevant sections instead of
 leaving placeholders or inventing requirements.
 
 ## Safety Rules

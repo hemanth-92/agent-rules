@@ -56,7 +56,7 @@ follows the AGENTS.md convention for tools that load it automatically.
   `category` from `skill-categories.txt`.
 - Put portable Codex configuration in `codex-home/`.
 - Put portable Claude instructions in `claude-home/`.
-- Put project doc templates in `templates/project-docs/`.
+- Put project doc templates in `.agents/skills/ai-project-manager/assets/project-docs/`.
 - Put project maintenance instructions in this file.
 - Do not assume files in `docs/` are loaded automatically.
 - Use the minimum change that solves the stated problem.

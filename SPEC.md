@@ -8,13 +8,13 @@ and agents reinvent workflows.
 
 ## Users
 
-- Primary: the repository owner using Codex, Claude Code, and/or Grok on Linux.
+- Primary: the repository owner using Antigravity, Codex, and/or Claude Code on Linux.
 - Secondary: any collaborator who clones this kit and runs the installer.
 
 ## Required behavior
 
 - Install portable Codex configuration, rules, and skills with a dry-run mode.
-- Optionally install the same skills into Claude and Grok skill directories.
+- Optionally install the same skills into the Claude Code skill directory.
 - Discover Git worktrees under `~/coding` and `~/github` for Codex trust.
 - Bootstrap `AGENTS.md`, `SPEC.md`, `ROADMAP.md`, and `TASKS.md` into projects
   without overwriting existing files by default.

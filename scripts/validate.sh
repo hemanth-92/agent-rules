@@ -17,6 +17,9 @@ required_files=(
   "SPEC.md"
   "codex-plugins.txt"
   "skill-categories.txt"
+  "antigravity-home/config.json"
+  "antigravity-home/plugins.txt"
+  "antigravity-home/settings.json"
   "codex-home/AGENTS.md"
   "codex-home/config.toml"
   "codex-home/ollama.config.toml"
@@ -26,11 +29,11 @@ required_files=(
   "docs/LAYOUT.md"
   "docs/SKILLS.md"
   "docs/WORKFLOW.md"
-  "templates/project-docs/AGENTS.md"
-  "templates/project-docs/CLAUDE.md"
-  "templates/project-docs/SPEC.md"
-  "templates/project-docs/ROADMAP.md"
-  "templates/project-docs/TASKS.md"
+  ".agents/skills/ai-project-manager/assets/project-docs/AGENTS.md"
+  ".agents/skills/ai-project-manager/assets/project-docs/CLAUDE.md"
+  ".agents/skills/ai-project-manager/assets/project-docs/SPEC.md"
+  ".agents/skills/ai-project-manager/assets/project-docs/ROADMAP.md"
+  ".agents/skills/ai-project-manager/assets/project-docs/TASKS.md"
   "scripts/install.sh"
   "scripts/bootstrap-project.sh"
   "scripts/test-install.sh"
@@ -50,6 +53,16 @@ plugin_count="$(grep -Ec '^[a-z0-9][a-z0-9-]*@[a-z0-9][a-z0-9-]*$' "$repo_root/c
 
 duplicate_plugins="$(sort "$repo_root/codex-plugins.txt" | uniq -d)"
 [[ -z "$duplicate_plugins" ]] || fail "codex-plugins.txt contains duplicate plugins"
+
+if grep -Evq '^[a-z0-9][a-z0-9-]* https://[^[:space:]]+$' "$repo_root/antigravity-home/plugins.txt"; then
+  fail "antigravity-home/plugins.txt contains an invalid plugin entry"
+fi
+
+agy_plugin_count="$(grep -Ec '^[a-z0-9][a-z0-9-]* https://[^[:space:]]+$' "$repo_root/antigravity-home/plugins.txt" || true)"
+[[ "$agy_plugin_count" -gt 0 ]] || fail "antigravity-home/plugins.txt contains no plugins"
+
+duplicate_agy_plugins="$(awk '{ print $1 }' "$repo_root/antigravity-home/plugins.txt" | sort | uniq -d)"
+[[ -z "$duplicate_agy_plugins" ]] || fail "antigravity-home/plugins.txt contains duplicate plugin names"
 
 category_manifest="$repo_root/skill-categories.txt"
 
@@ -93,12 +106,24 @@ if command -v python3 >/dev/null 2>&1; then
 
   python3 -c 'import pathlib, sys, tomllib; config = tomllib.loads(pathlib.Path(sys.argv[1]).read_text()); raise SystemExit(config.get("features", {}).get("memories") is not True)' \
     "$repo_root/codex-home/config.toml" || fail "codex-home/config.toml must enable features.memories"
-else
-  printf 'info: python3 not found; skipping TOML validation\n'
-fi
 
-if [[ -d "$repo_root/.codex/skills" ]]; then
-  fail "legacy .codex/skills directory still exists"
+  python3 - "$repo_root/antigravity-home/settings.json" "$repo_root/antigravity-home/config.json" <<'PY' ||
+import json, pathlib, sys
+settings = json.loads(pathlib.Path(sys.argv[1]).read_text())
+config = json.loads(pathlib.Path(sys.argv[2]).read_text())
+errors = []
+if not isinstance(settings, dict) or not isinstance(settings.get("model"), str) or not settings["model"].strip():
+    errors.append("antigravity-home/settings.json must define a non-empty string model")
+if not isinstance(config, dict) or not isinstance(config.get("userSettings"), dict):
+    errors.append("antigravity-home/config.json must define a userSettings object")
+if errors:
+    for err in errors:
+        print(f"error: {err}", file=sys.stderr)
+    raise SystemExit(1)
+PY
+    fail "antigravity-home JSON validation failed"
+else
+  printf 'info: python3 not found; skipping TOML and JSON validation\n'
 fi
 
 skill_count=0
@@ -146,14 +171,6 @@ documented_skills="$(
 actual_skills="$(printf '%s' "$actual_skills" | sort)"
 [[ "$documented_skills" == "$actual_skills" ]] ||
   fail "docs/SKILLS.md skill or category list does not match .agents/skills"
-
-# ai-project-manager ships its own template copies for standalone installs;
-# both sets must stay identical to the tracked templates.
-for skill_doc in "$repo_root"/.agents/skills/ai-project-manager/assets/project-docs/*; do
-  [[ -f "$skill_doc" ]] || continue
-  [[ "$(cat "$skill_doc")" == "$(cat "$repo_root/templates/project-docs/$(basename "$skill_doc")")" ]] ||
-    fail "ai-project-manager assets/project-docs/$(basename "$skill_doc") does not match templates/project-docs"
-done
 
 for forbidden in auth.json history.jsonl installation_id state_5.sqlite goals_1.sqlite memories_1.sqlite; do
   [[ ! -e "$repo_root/$forbidden" ]] || fail "runtime file must not be tracked: $forbidden"

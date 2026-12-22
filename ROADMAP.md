@@ -12,11 +12,11 @@
 
 ## Phase 2 — Multi-agent and project bootstrap
 
-**Outcome:** Claude/Grok install targets and per-project template bootstrap.
+**Outcome:** Claude Code install target and per-project template bootstrap.
 
 **Exit criteria:**
 
-- `--claude` and `--grok` install paths work
+- `--claude` install path works
 - `bootstrap-project.sh` is safe and idempotent without `--force`
 
 ## Phase 3 — Ongoing skill growth
